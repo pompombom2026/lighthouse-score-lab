@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯質の楽譜・実験1 増毛灯台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(#07111f 0%,#0b1a2e 58%,#102a42 100%);color:#eef3f8;min-height:100vh;padding:22px 18px 34px}
+main{max-width:680px;margin:0 auto}
+h1{font-size:23px;margin:4px 0 6px;letter-spacing:.04em}
+h1 small{font-size:13px;color:#9fb2c5;font-weight:500}
+.sub{color:#b9c7d6;line-height:1.8;font-size:14.5px;margin:0}
+.stage{position:relative;height:270px;margin:20px 0 8px;border:1px solid #29435f;border-radius:20px;overflow:hidden;background:linear-gradient(#081426 0 62%,#0d2a44 62% 63%,#0a2238 63%)}
+.stage:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(1.5px 1.5px at 12% 18%,#dbe8f5 50%,transparent 51%),
+ radial-gradient(1px 1px at 28% 9%,#dbe8f5 50%,transparent 51%),
+ radial-gradient(1.5px 1.5px at 72% 14%,#dbe8f5 50%,transparent 51%),
+ radial-gradient(1px 1px at 86% 26%,#dbe8f5 50%,transparent 51%),
+ radial-gradient(1px 1px at 58% 7%,#dbe8f5 50%,transparent 51%),
+ radial-gradient(1px 1px at 42% 24%,#dbe8f5 50%,transparent 51%)}
+.beam{position:absolute;left:50%;top:58px;width:46%;height:54px;transform-origin:0 50%;transform:translateY(-50%);opacity:0;pointer-events:none;clip-path:polygon(0 46%,100% 0,100% 100%,0 54%)}
+.beam.left{transform:translateY(-50%) scaleX(-1)}
+.tower{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);width:34px;height:150px;background:linear-gradient(90deg,#16283e,#2a4059 48%,#132337);clip-path:polygon(24% 0,76% 0,92% 100%,8% 100%)}
+.tower:before{content:"";position:absolute;left:0;right:0;top:38px;height:16px;background:#0d1c2e}
+.tower:after{content:"";position:absolute;left:0;right:0;top:88px;height:16px;background:#0d1c2e}
+.rock{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);width:190px;height:34px;background:#081827;border-radius:50% 50% 0 0}
+.lamp{position:absolute;left:50%;top:58px;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#22344d;border:3px solid #314a66;z-index:2}
+.sea{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#31506e;letter-spacing:.55em;font-size:12px;user-select:none}
+.now{text-align:center;color:#b9c7d6;font-size:13.5px;min-height:22px;margin:6px 0 2px}
+.timeline{position:relative;height:34px;margin:8px 4px 18px}
+.track{position:absolute;left:0;right:0;top:15px;height:2px;background:#29435f}
+.mark{position:absolute;top:8px;width:16px;height:16px;border-radius:50%;transform:translateX(-50%)}
+.mark.w{left:0;background:#fff3cf;box-shadow:0 0 12px #ffeeb0}
+.mark.r{left:50%;background:#ff6b5e;box-shadow:0 0 12px #ff5a4d}
+.mark span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#9fb2c5;white-space:nowrap}
+.cursor{position:absolute;top:4px;width:2px;height:24px;background:#dbe8f5;left:0;opacity:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+button{background:#e8eef6;color:#10233c;border:0;border-radius:999px;padding:11px 20px;font-weight:700;font-size:15px;cursor:pointer}
+button:active{transform:scale(.98)}
+fieldset{border:1px solid #29435f;border-radius:16px;padding:12px 14px 14px;margin:12px 0;background:rgba(19,35,58,.72)}
+legend{color:#9fb2c5;font-size:12.5px;padding:0 6px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;min-width:140px}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;text-align:center;padding:11px 10px;border:1px solid #35526f;border-radius:12px;color:#c8d6e4;cursor:pointer;font-size:14.5px;line-height:1.45}
+.seg small{display:block;color:#8fa5ba;font-size:11.5px;margin-top:2px}
+.seg input:checked+span{background:#dbe8f5;color:#10233c;border-color:#dbe8f5;font-weight:700}
+.seg input:checked+span small{color:#49617a}
+.seg input:focus-visible+span{outline:2px solid #fff3cf;outline-offset:2px}
+.note{margin-top:20px;color:#9fb2c5;font-size:13px;line-height:1.85}
+.note b{color:#c8d6e4}
+</style></head><body><main>
+<h1>増毛灯台 <small>灯質の楽譜・実験1</small></h1>
+<p class="sub">単閃白赤互光、毎16秒に白1閃光・赤1閃光。<br>
+光のリズムはそのままに、岬ひとつを一つの曲にしてみました。</p>
+
+<div class="stage" aria-hidden="true">
+  <div class="beam" id="beamR"></div><div class="beam left" id="beamL"></div>
+  <div class="rock"></div><div class="tower"></div><div class="lamp" id="lamp"></div>
+  <div class="sea">〜 〜 〜 〜 〜</div>
+</div>
+<p class="now" id="now">静かな海です</p>
+<div class="timeline" aria-hidden="true">
+  <div class="track"></div>
+  <div class="mark w"><span>0秒・白</span></div>
+  <div class="mark r"><span>8秒・赤</span></div>
+  <div class="cursor" id="cursor"></div>
+</div>
+
+<div class="controls">
+  <button id="play">▶ この岬を聴く</button>
+</div>
+
+<fieldset><legend>編曲</legend><div class="seg" id="arrange">
+  <label><input type="radio" name="arr" value="piano" checked><span>ピアノ調<small>ゆっくりした和音と、光の旋律</small></span></label>
+  <label><input type="radio" name="arr" value="techno"><span>ベース＋ドラム<small>夜の海の、テクノ寄り</small></span></label>
+</div></fieldset>
+
+<fieldset><legend>速さ</legend><div class="seg" id="speedSeg">
+  <label><input type="radio" name="sp" value="1"><span>等速<small>16秒周期・本物</small></span></label>
+  <label><input type="radio" name="sp" value="2"><span>2倍<small>8秒周期</small></span></label>
+  <label><input type="radio" name="sp" value="4" checked><span>4倍<small>4秒周期・試聴用</small></span></label>
+</div></fieldset>
+
+<p class="note">
+<b>骨格</b>　白い光は0秒、赤い光は8秒、暗い時間は休符。編曲を変えても、光の瞬間と周期は動きません。白と赤の間隔は試作0と同じく周期の半分に置いていて、実際の明暗の細部は灯台表で確かめるのが今後の研究です。<br>
+<b>ピアノ調</b>　Dmaj9 → Bm9 → Gmaj9 → A9。低音のあとに和音がそっと置かれる、ゆったりした三拍子の呼吸で、光の瞬間にだけ旋律音が鳴ります。周期ごとに旋律が少しだけ変わります。<br>
+<b>ベース＋ドラム</b>　Dm → B♭ → Gm → A。2秒ごとのキックが拍になり、4倍速でちょうどBPM120。光の音には残響のこだまが付きます。<br>
+音はすべてブラウザの中で合成しています。外部ファイルはありません。
+</p>
+</main>
+<script>
+"use strict";
+const PERIOD = 16, RED_AT = 8;          // 灯台の秒数（骨格。ここは動かさない）
+const $ = s => document.querySelector(s);
+const lamp = $("#lamp"), beams = [$("#beamL"), $("#beamR")], cursor = $("#cursor"), nowEl = $("#now");
+let ctx = null, master = null, wet = null, playing = false;
+let startAt = 0, speed = 4, arrangement = "piano", scheduledCycle = 0, timer = null, raf = null;
+
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);   // MIDI番号 → 周波数
+const at = (cycle, t) => startAt + (cycle * PERIOD + t) / speed;  // 灯台の秒数 → 音響時刻
+
+function makeGraph(){
+  master = ctx.createGain(); master.gain.value = .9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 4;
+  master.connect(comp).connect(ctx.destination);
+  // 生成した残響（ノイズの尾）。海の上の広さ用
+  const len = Math.floor(ctx.sampleRate * 2.6), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++){ const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2.6); }
+  const conv = ctx.createConvolver(); conv.buffer = buf;
+  wet = ctx.createGain(); wet.gain.value = .55;
+  wet.connect(conv).connect(master);
+}
+function send(node, reverb){ node.connect(master); if (reverb){ const g = ctx.createGain(); g.gain.value = reverb; node.connect(g).connect(wet); } }
+
+/* ---- 音の部品（すべて合成） ---- */
+function piano(midi, t, vel){
+  const dur = 4.2 / Math.sqrt(speed), f = mf(midi);
+  const g = ctx.createGain(), flt = ctx.createBiquadFilter();
+  flt.type = "lowpass"; flt.frequency.setValueAtTime(Math.min(6500, f*7), t);
+  flt.frequency.exponentialRampToValueAtTime(Math.max(500, f*2.2), t + dur*.7);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + .008);
+  g.gain.exponentialRampToValueAtTime(vel*.32, t + .35/Math.sqrt(speed));
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  [[1,1,"triangle"],[2,.34,"sine"],[3,.12,"sine"],[4.01,.05,"sine"]].forEach(([m,a,type])=>{
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = type; o.frequency.value = f*m; og.gain.value = a;
+    o.connect(og).connect(flt); o.start(t); o.stop(t + dur + .1);
+  });
+  flt.connect(g); send(g, .8);
+}
+function pluck(midi, t, vel){           // 光のシンセ＋こだま
+  const f = mf(midi), dur = 1.6 / Math.sqrt(speed);
+  const g = ctx.createGain(), flt = ctx.createBiquadFilter();
+  flt.type = "lowpass"; flt.Q.value = 4;
+  flt.frequency.setValueAtTime(5200, t);
+  flt.frequency.exponentialRampToValueAtTime(700, t + dur*.6);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  [["sawtooth",0],["square",7]].forEach(([type,det])=>{
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
+    o.connect(flt); o.start(t); o.stop(t + dur + .1);
+  });
+  flt.connect(g); send(g, .5);
+  const dl = ctx.createDelay(2); dl.delayTime.value = 1.5 / speed;   // 付点のこだま
+  const fb = ctx.createGain(); fb.gain.value = .34;
+  const dg = ctx.createGain(); dg.gain.value = .5;
+  g.connect(dl); dl.connect(fb).connect(dl); dl.connect(dg); send(dg, .4);
+}
+function bass(midi, t, lenLh, vel){
+  const dur = lenLh / speed, o = ctx.createOscillator(), o2 = ctx.createOscillator();
+  const g = ctx.createGain(), flt = ctx.createBiquadFilter();
+  o.type = "sawtooth"; o.frequency.value = mf(midi);
+  o2.type = "sine"; o2.frequency.value = mf(midi);
+  flt.type = "lowpass"; flt.Q.value = 6;
+  flt.frequency.setValueAtTime(760, t);
+  flt.frequency.exponentialRampToValueAtTime(180, t + dur);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + .01);
+  g.gain.setValueAtTime(vel, t + Math.max(.02, dur - .04));
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(flt); o2.connect(flt); flt.connect(g).connect(master);
+  o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
+}
+function kick(t){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(46, t + .12);
+  g.gain.setValueAtTime(.85, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .34);
+  o.connect(g).connect(master); o.start(t); o.stop(t + .4);
+}
+let noiseBuf = null;
+function hat(t, vel, open){
+  if (!noiseBuf){ noiseBuf = ctx.createBuffer(1, ctx.sampleRate*.5, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+  const flt = ctx.createBiquadFilter(); flt.type = "highpass"; flt.frequency.value = 7200;
+  const g = ctx.createGain(), dur = open ? .26 : .05;
+  g.gain.setValueAtTime(vel, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(flt).connect(g); send(g, .25); s.start(t); s.stop(t + dur + .05);
+}
+function pad(midis, t, lenLh){
+  const dur = lenLh / speed;
+  midis.forEach(m=>{
+    const g = ctx.createGain(), flt = ctx.createBiquadFilter();
+    flt.type = "lowpass"; flt.frequency.value = 1500;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.045, t + dur*.3);
+    g.gain.setValueAtTime(.045, t + dur*.75);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    [-6,6].forEach(det=>{ const o=ctx.createOscillator(); o.type="sawtooth";
+      o.frequency.value=mf(m); o.detune.value=det; o.connect(flt); o.start(t); o.stop(t+dur+.1); });
+    flt.connect(g); send(g, .9);
+  });
+}
+
+/* ---- 編曲。どちらも白=0秒・赤=8秒の骨格の上に置く ---- */
+// 周期ごとの光の旋律（白は高く、赤は低く）。4周期で一巡
+const MELODY = [ {w:88,r:69}, {w:90,r:71}, {w:88,r:66}, {w:86,r:69} ];
+
+function cyclePiano(c){
+  // Dmaj9 → Bm9 → Gmaj9 → A9（4秒ごと）。低音 → 和音 → 和音、の三拍子の呼吸
+  const chords = [
+    {root:38, tones:[57,61,64,66]},   // Dmaj9
+    {root:47, tones:[57,62,66,61]},   // Bm9
+    {root:43, tones:[59,62,66,69]},   // Gmaj9
+    {root:45, tones:[57,61,64,71]}    // A9
+  ];
+  chords.forEach((ch,i)=>{
+    const t0 = i*4;
+    piano(ch.root, at(c,t0), .30);
+    piano(ch.root+12, at(c,t0), .10);
+    [4/3, 8/3].forEach((off,k)=>{
+      ch.tones.forEach((m,j)=> piano(m, at(c, t0+off) + j*.012, k ? .085 : .115));
+    });
+  });
+  const mel = MELODY[c % 4];
+  piano(mel.w, at(c,0), .34);                 // 白い光
+  piano(mel.r, at(c,RED_AT), .26);            // 赤い光
+  piano(mel.r+12, at(c,RED_AT), .07);
+}
+
+function cycleTechno(c){
+  // Dm → B♭ → Gm → A。キックは2秒ごと（4倍速でBPM120）、ハットは0.5秒刻み
+  const bars = [
+    {root:38, pad:[62,65,69]},   // Dm
+    {root:34, pad:[62,65,70]},   // B♭
+    {root:43, pad:[62,67,70]},   // Gm
+    {root:45, pad:[61,64,69]}    // A
+  ];
+  for (let t=0; t<PERIOD; t+=2) kick(at(c,t));
+  for (let t=0; t<PERIOD; t+=.5){
+    if (t % 2 === 0) continue;                       // キックの上は空ける
+    const off = (t % 2 === 1);
+    hat(at(c,t), off ? .20 : .07, off && (t % 4 === 3));
+  }
+  bars.forEach((bar,i)=>{
+    const t0 = i*4;
+    pad(bar.pad, at(c,t0), 4.2);
+    for (let t=0; t<4; t+=.5){
+      if (t % 2 === 0) continue;                     // 転がるベースは拍の裏
+      bass(bar.root, at(c,t0+t), .46, t%2===1 ? .30 : .20);
+    }
+    bass(bar.root, at(c,t0), .9, .22);               // 小節頭の根
+  });
+  const mel = MELODY[c % 4];
+  pluck(mel.w, at(c,0), .26);                        // 白い光
+  pluck(mel.r, at(c,RED_AT), .22);                   // 赤い光
+}
+
+/* ---- 再生まわり ---- */
+function schedule(){
+  // 先の周期まで予約しておく（等速でも途切れないように）
+  while (at(scheduledCycle, 0) < ctx.currentTime + 2.5){
+    (arrangement === "piano" ? cyclePiano : cycleTechno)(scheduledCycle);
+    scheduledCycle++;
+  }
+}
+function paint(){
+  if (!playing) return;
+  const lh = (ctx.currentTime - startAt) * speed;          // 灯台の秒数
+  const ph = ((lh % PERIOD) + PERIOD) % PERIOD;
+  cursor.style.left = (ph / PERIOD * 100) + "%";
+  // 光は瞬いて、尾を引いて消える（音と同じ時刻から）
+  const glow = d => Math.max(0, 1 - d / 1.4);
+  const w = glow(ph), r = ph >= RED_AT ? glow(ph - RED_AT) : 0;
+  if (w > 0){
+    lamp.style.background = "#fff7d6";
+    lamp.style.boxShadow = `0 0 ${46*w}px ${16*w}px rgba(255,238,176,${w})`;
+    beams.forEach(b=>{ b.style.opacity = .5*w; b.style.background = "linear-gradient(90deg,rgba(255,243,207,.85),rgba(255,243,207,0))"; });
+    nowEl.textContent = "白い光";
+  } else if (r > 0){
+    lamp.style.background = "#ff6b5e";
+    lamp.style.boxShadow = `0 0 ${46*r}px ${16*r}px rgba(255,90,77,${r})`;
+    beams.forEach(b=>{ b.style.opacity = .45*r; b.style.background = "linear-gradient(90deg,rgba(255,107,94,.8),rgba(255,107,94,0))"; });
+    nowEl.textContent = "赤い光";
+  } else {
+    lamp.style.background = "#22344d"; lamp.style.boxShadow = "none";
+    beams.forEach(b=> b.style.opacity = 0);
+    nowEl.textContent = "暗い時間（休符）・" + ph.toFixed(1) + "秒";
+  }
+  raf = requestAnimationFrame(paint);
+}
+function start(){
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === "suspended") ctx.resume();
+  makeGraph();
+  speed = +document.querySelector('input[name="sp"]:checked').value;
+  arrangement = document.querySelector('input[name="arr"]:checked').value;
+  startAt = ctx.currentTime + .12; scheduledCycle = 0; playing = true;
+  cursor.style.opacity = 1;
+  schedule(); timer = setInterval(schedule, 400); paint();
+  $("#play").textContent = "■ 止める";
+}
+function stop(){
+  playing = false; clearInterval(timer); cancelAnimationFrame(raf);
+  if (master){ const m = master; m.gain.setTargetAtTime(0, ctx.currentTime, .05);
+    setTimeout(()=> m.disconnect(), 400); master = null; wet = null; }
+  lamp.style.background = "#22344d"; lamp.style.boxShadow = "none";
+  beams.forEach(b=> b.style.opacity = 0);
+  cursor.style.opacity = 0; nowEl.textContent = "静かな海です";
+  $("#play").textContent = "▶ この岬を聴く";
+}
+$("#play").onclick = () => playing ? stop() : start();
+// 編曲・速さを変えたら、周期の頭から置き直す（骨格がずれないように）
+document.querySelectorAll('input[name="arr"],input[name="sp"]').forEach(el =>
+  el.addEventListener("change", () => { if (playing){ stop(); start(); } }));
+</script></body></html>
