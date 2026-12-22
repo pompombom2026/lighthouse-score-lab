@@ -68,6 +68,7 @@ legend{color:#9fb2c5;font-size:12.5px;padding:0 6px}
 <div class="controls">
   <button id="play">▶ この岬を聴く</button>
 </div>
+<audio id="player" controls preload="auto" style="width:100%;margin:4px 0 8px"></audio>
 
 <fieldset><legend>速さ</legend><div class="seg" id="speedSeg">
   <label><input type="radio" name="sp" value="1" checked><span>等速<small>20秒周期・本物</small></span></label>
@@ -79,148 +80,58 @@ legend{color:#9fb2c5;font-size:12.5px;padding:0 6px}
 <b>骨格</b>　光は周期の2秒地点に一度だけ。あとは休符です。速さを変えても、光の瞬間と周期の関係は動きません。<br>
 <b>返事の音</b>　光の10秒あと（周期の12秒地点）に、小さな音がひとつ。試作で昇った G5→A5→B5 の続きを、静かに昇って戻る旋律にしました。<br>
 <b>下地</b>　Fmaj9 → Dm9 → B♭maj9 → Am9 のパッドが1周期ごとに移ろい、海のノイズがゆっくりうねります。雪の粒はまばらな高い音で、光の瞬間には重ねません。<br>
-<b>きっかけ</b>　試作（62秒）を聴いた琴子さんの「ゆっくりと海に落ちる雪を思い起こさせる音」という感想と、「雪のアンビエント風で」という選択から生まれた編曲です。同じ設計で書き出した160秒のMP3も研究室にあります。<br>
-音はすべてブラウザの中で合成しています。外部ファイルはありません。
+<b>きっかけ</b>　試作（62秒）を聴いた琴子さんの「ゆっくりと海に落ちる雪を思い起こさせる音」という感想と、「雪のアンビエント風で」という選択から生まれた編曲です。このページでは、その設計で書き出した160秒の完成版MP3を、そのまま再生します。<br>
+再生は完成済みのMP3ファイルです（以前はブラウザの中で音を合成していましたが、環境によって鳴らなかったりノイズだけになったりしたため、2026-12-22にMP3再生へ差し替えました）。光の表示は、再生位置に合わせて連動します。
 </p>
 <p class="note"><a style="color:#d8cdb4" href="index.html">← 研究室の扉へ戻る</a>　／　<a style="color:#d8cdb4" href="mashike.html">実験1・増毛灯台</a></p>
 </main>
 <script>
 "use strict";
-const PERIOD = 20, LIGHT_AT = 2, REPLY_AT = 12;   // 灯台の秒数（骨格。ここは動かさない）
+const PERIOD = 20, LIGHT_AT = 2, REPLY_AT = 12;
 const $ = s => document.querySelector(s);
 const lamp = $("#lamp"), beams = [$("#beamL"), $("#beamR")], cursor = $("#cursor"), nowEl = $("#now");
-let ctx = null, master = null, wet = null, playing = false;
-let startAt = 0, speed = 1, scheduledCycle = 0, timer = null, raf = null;
-const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-const at = (cycle, t) => startAt + (cycle * PERIOD + t) / speed;
+const audio = $("#player"), playBtn = $("#play");
 
-function makeGraph(){
-  master = ctx.createGain(); master.gain.value = .9;
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.ratio.value = 4;
-  master.connect(comp).connect(ctx.destination);
-  const len = Math.floor(ctx.sampleRate * 2.6), buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c++){ const d = buf.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2.6); }
-  const conv = ctx.createConvolver(); conv.buffer = buf;
-  wet = ctx.createGain(); wet.gain.value = .55;
-  wet.connect(conv).connect(master);
-}
-function send(node, reverb){ node.connect(master); if (reverb){ const g = ctx.createGain(); g.gain.value = reverb; node.connect(g).connect(wet); } }
+// Load the finished MP3 (stored in the repo as Base64 text, decoded back to MP3 here)
+fetch("ishikari-ambient.b64.txt").then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+.then(txt => {
+  const bin = atob(txt.replace(/\s+/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  audio.src = URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"}));
+})
+.catch(() => { nowEl.textContent = "音の読み込みに失敗しました。通信環境を変えて、もう一度開いてみてください。"; });
 
-function bell(midi, t, vel, bright){
-  const f = mf(midi), dur = 5.0 / Math.sqrt(speed);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vel, t + .01);
-  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  [[1,1],[2,.32],[3,.10],[4.02,.04]].forEach(([m,a])=>{
-    const o = ctx.createOscillator(), og = ctx.createGain();
-    o.type = "sine"; o.frequency.value = f*m; og.gain.value = a*(bright||1);
-    o.connect(og).connect(g); o.start(t); o.stop(t + dur + .1);
-  });
-  send(g, .8);
+audio.preservesPitch = true;
+document.querySelectorAll('input[name="sp"]').forEach(el => el.addEventListener("change", () => {
+  audio.playbackRate = parseFloat(document.querySelector('input[name="sp"]:checked').value);
+}));
+
+playBtn.addEventListener("click", () => { if (audio.paused) audio.play(); else audio.pause(); });
+audio.addEventListener("play", () => { playBtn.textContent = "⏸ とめる"; loop(); });
+audio.addEventListener("pause", () => { playBtn.textContent = "▶ この岬を聴く"; });
+audio.addEventListener("ended", () => { playBtn.textContent = "▶ この岬を聴く"; setScene(0, 0); nowEl.textContent = "静かな海です"; });
+
+function setScene(phase, glow, replyGlow){
+  lamp.style.background = glow > .03 ? "#fff3cf" : "#22344d";
+  lamp.style.boxShadow = glow > .03 ? `0 0 ${18 + 42 * glow}px ${10 * glow}px rgba(255,238,176,${.75 * glow})` : "none";
+  beams.forEach(b => b.style.opacity = (.85 * glow).toFixed(3));
+  if (replyGlow > .03 && glow <= .03){ lamp.style.boxShadow = `0 0 16px 3px rgba(190,220,255,${.5 * replyGlow})`; }
+  cursor.style.opacity = 1;
+  cursor.style.left = (phase / PERIOD * 100) + "%";
 }
-function softTone(midi, t, vel){
-  const f = mf(midi), dur = 5.0 / Math.sqrt(speed);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vel, t + dur*.5);
-  g.gain.linearRampToValueAtTime(0, t + dur);
-  [[1,1],[2,.25]].forEach(([m,a])=>{
-    const o = ctx.createOscillator(), og = ctx.createGain();
-    o.type = "sine"; o.frequency.value = f*m; og.gain.value = a;
-    o.connect(og).connect(g); o.start(t); o.stop(t + dur + .1);
-  });
-  send(g, .9);
+function loop(){
+  if (audio.paused || audio.ended) return;
+  const t = audio.currentTime, phase = t % PERIOD;
+  let glow = 0, reply = 0;
+  if (phase >= LIGHT_AT && phase < LIGHT_AT + 1.6) glow = Math.max(0, 1 - (phase - LIGHT_AT) / 1.6);
+  if (phase >= REPLY_AT && phase < REPLY_AT + 1.6) reply = Math.max(0, 1 - (phase - REPLY_AT) / 1.6);
+  setScene(phase, glow, reply);
+  nowEl.textContent =
+    glow > .25 ? "光 ― 白い閃光" :
+    reply > .25 ? "返事の音 ― 小さく応えます" :
+    phase < LIGHT_AT ? "闇 ― 光を待っています" : "静かな海です";
+  requestAnimationFrame(loop);
 }
-function pad(tones, roots, t, durLh){
-  const dur = durLh / speed;
-  tones.concat(roots).forEach((m, idx)=>{
-    const isRoot = idx >= tones.length;
-    const g = ctx.createGain(), flt = ctx.createBiquadFilter();
-    flt.type = "lowpass"; flt.frequency.value = isRoot ? 600 : 1200;
-    const peak = isRoot ? .05 : .028;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + dur*.45);
-    g.gain.linearRampToValueAtTime(0, t + dur);
-    const parts = isRoot ? [[1,1,"sine"]] : [[1,1,"triangle"],[1.003,.6,"triangle"]];
-    parts.forEach(([mm,a,type])=>{
-      const o = ctx.createOscillator(); o.type = type;
-      o.frequency.value = mf(m)*mm; const og = ctx.createGain(); og.gain.value = a;
-      o.connect(og).connect(flt); o.start(t); o.stop(t + dur + .1);
-    });
-    flt.connect(g); send(g, .9);
-  });
-}
-let noiseBuf = null;
-function seaNoise(t, durLh){
-  if (!noiseBuf){ noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0); let last = 0;
-    for (let i=0;i<d.length;i++){ const w = Math.random()*2-1; last = (last + .02*w)/1.02; d[i] = last*3; } }
-  const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-  const g = ctx.createGain(), dur = durLh / speed;
-  g.gain.setValueAtTime(.012, t);
-  g.gain.linearRampToValueAtTime(.03, t + dur*.5);
-  g.gain.linearRampToValueAtTime(.012, t + dur);
-  s.connect(g); send(g, .3); s.start(t); s.stop(t + dur + .1);
-}
-/* 雪の粒の置き場所（周期内の秒・音程）。種を固定したランダムと同じ並び */
-const GRAINS = [[5.1,88],[8.7,91],[15.9,84],[25.4,93],[31.8,86],[36.2,96],[48.9,88],[55.3,91],[59.6,84],[66.8,93],[74.1,86],[79.0,88],[87.5,91],[95.9,84],[103.3,96],[112.6,88],[125.8,93],[133.4,86],[141.9,91],[150.2,84]];
-const CHORDS = [
-  {tones:[53,57,60,64,67], roots:[41]},
-  {tones:[50,53,57,60,64], roots:[38]},
-  {tones:[53,57,60,62,65], roots:[46]},
-  {tones:[52,55,59,60,64], roots:[45]}
-];
-const LIGHT = [72,72,74,76,74,72,74,72];
-const REPLY = [79,81,83,81,79,81,83,84];
-function cycle(c){
-  const ch = CHORDS[c % 4];
-  pad(ch.tones, ch.roots, at(c, -3), 26);
-  seaNoise(at(c, 0), PERIOD);
-  bell(LIGHT[c % 8], at(c, LIGHT_AT), .40, 1);
-  softTone(REPLY[c % 8], at(c, REPLY_AT), .075);
-  GRAINS.forEach(([gt, gm])=>{
-    if (Math.floor(gt / PERIOD) === c % 8)
-      bell(gm, at(c, gt - Math.floor(gt / PERIOD) * PERIOD), .03, .6);
-  });
-}
-function schedule(){
-  while (at(scheduledCycle, 0) < ctx.currentTime + 3){
-    cycle(scheduledCycle);
-    scheduledCycle++;
-  }
-}
-function paint(){
-  if (!playing) return;
-  const lh = (ctx.currentTime - startAt) * speed;
-  const ph = ((lh % PERIOD) + PERIOD) % PERIOD;
-  cursor.style.left = (ph / PERIOD * 100) + "%";
-  const glow = d => Math.max(0, 1 - d / 1.6);
-  const w = ph >= LIGHT_AT ? glow(ph - LIGHT_AT) : 0;
-  lamp.style.background = w > .03 ? "#fff3cf" : "#22344d";
-  lamp.style.boxShadow = w > .03 ? `0 0 ${30*w+8}px ${14*w}px rgba(255,238,176,${.75*w})` : "none";
-  beams.forEach(b=>{ b.style.opacity = .5*w; b.style.background = "linear-gradient(90deg, rgba(255,243,207,.85), rgba(255,243,207,0))"; });
-  nowEl.textContent = w > .35 ? "光 ― 単閃白光" : (ph >= REPLY_AT && ph < REPLY_AT + 2.5 ? "遠くで、小さな返事" : "静かな海です");
-  raf = requestAnimationFrame(paint);
-}
-$("#speedSeg").addEventListener("change", e=>{
-  speed = parseFloat(e.target.value);
-  if (playing){ startAt = ctx.currentTime + .1; scheduledCycle = 0; }
-});
-$("#play").addEventListener("click", async ()=>{
-  if (!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); makeGraph(); }
-  if (playing){
-    playing = false; clearInterval(timer); cancelAnimationFrame(raf);
-    ctx.suspend(); $("#play").textContent = "▶ この岬を聴く"; nowEl.textContent = "静かな海です";
-    lamp.style.background = "#22344d"; lamp.style.boxShadow = "none"; beams.forEach(b=>b.style.opacity=0);
-    return;
-  }
-  await ctx.resume();
-  playing = true; startAt = ctx.currentTime + .15; scheduledCycle = 0;
-  schedule(); timer = setInterval(schedule, 900);
-  $("#play").textContent = "⏸ 止める"; paint();
-});
 </script>
 </body></html>
